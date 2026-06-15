@@ -1,5 +1,7 @@
 import java.util.Scanner;
 import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -49,10 +51,45 @@ else if (command.startsWith("echo ")) {
     System.out.println(command.substring(5));
 }
 else {
-    System.out.println(command + ": command not found");
-}
 
-    
+    String[] parts = command.split(" ");
+
+    String program = parts[0];
+
+    String pathEnv = System.getenv("PATH");
+    String[] paths = pathEnv.split(File.pathSeparator);
+
+    boolean found = false;
+
+    for (String path : paths) {
+
+        File file = new File(path, program);
+
+        if (file.exists() && file.canExecute()) {
+
+            try {
+
+                ProcessBuilder pb = new ProcessBuilder(parts);
+
+                pb.inheritIO();
+
+                Process process = pb.start();
+
+                process.waitFor();
+
+            } catch (IOException | InterruptedException e) {
+                e.printStackTrace();
+            }
+
+            found = true;
+            break;
+        }
+    }
+
+    if (!found) {
+        System.out.println(command + ": command not found");
+    }
+}
 }
     }
 }
