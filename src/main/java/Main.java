@@ -8,6 +8,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
+        File currentDirectory = new File(System.getProperty("user.dir"));
 
         while (true) {
 
@@ -56,7 +57,20 @@ public class Main {
             }
 
             else if (command.equals("pwd")) {
-                System.out.println(Paths.get("").toAbsolutePath().normalize());
+                System.out.println(currentDirectory.getAbsolutePath());
+            }
+            
+            else if (command.startsWith("cd ")) {
+                String path = command.substring(3);
+                File newDirectory = new File(path);
+
+                if (newDirectory.exists() && newDirectory.isDirectory()) {
+                    currentDirectory = newDirectory;
+                } 
+                
+                else {
+                    System.out.println("cd: " + path + ": No such file or directory");
+                }
             }
 
             else {
@@ -72,6 +86,7 @@ public class Main {
                     if (file.exists() && file.canExecute()) {
                         try {
                             ProcessBuilder pb = new ProcessBuilder(parts);
+                            pb.directory(currentDirectory);
                             pb.inheritIO();
                             Process process = pb.start();
                             process.waitFor();
