@@ -62,7 +62,18 @@ public class Main {
             
             else if (command.startsWith("cd ")) {
                 String path = command.substring(3);
-                File newDirectory = new File(path);
+
+                File newDirectory;
+
+                if (path.startsWith("/")) {
+                    newDirectory = new File(path);
+                } 
+                
+                else {
+                    newDirectory = new File(currentDirectory, path);
+                }
+
+                newDirectory = newDirectory.getCanonicalFile();
 
                 if (newDirectory.exists() && newDirectory.isDirectory()) {
                     currentDirectory = newDirectory;
