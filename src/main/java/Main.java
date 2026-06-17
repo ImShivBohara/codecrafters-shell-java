@@ -5,6 +5,38 @@ import java.io.File;
 import java.util.Scanner;
 
 public class Main {
+
+    private static String[] parseCommand(String command) {
+        java.util.ArrayList<String> tokens = new java.util.ArrayList<>();
+
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < command.length(); i++) {
+            char ch = command.charAt(i);
+
+            if (ch == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+            }
+
+            else if (Character.isWhitespace(ch) && !inSingleQuotes) {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+            }
+
+            else {
+                current.append(ch);
+            }
+        }
+
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+        }
+
+        return tokens.toArray(new String[0]);
+    }
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
@@ -53,7 +85,15 @@ public class Main {
             }
 
             else if (command.startsWith("echo ")) {
-                System.out.println(command.substring(5));
+                String[] parts = parseCommand(command);
+
+                if (parts.length > 1) {
+                    System.out.println(String.join(" ", Arrays.copyOfRange(parts, 1, parts.length)));
+                }        
+    
+                else {
+                    System.out.println();
+                }
             }
 
             else if (command.equals("pwd")) {
@@ -89,7 +129,7 @@ public class Main {
             }
 
             else {
-                String[] parts = command.split(" ");
+                String[] parts = parseCommand(command);
                 String program = parts[0];
                 String pathEnv = System.getenv("PATH");
                 String[] paths = pathEnv.split(File.pathSeparator);
