@@ -10,16 +10,25 @@ public class Main {
         java.util.ArrayList<String> tokens = new java.util.ArrayList<>();
 
         StringBuilder current = new StringBuilder();
+
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
 
         for (int i = 0; i < command.length(); i++) {
             char ch = command.charAt(i);
 
-            if (ch == '\'') {
+            if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
             }
 
-            else if (Character.isWhitespace(ch) && !inSingleQuotes) {
+            else if (ch == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+            }
+
+            else if (Character.isWhitespace(ch)
+                    && !inSingleQuotes
+                    && !inDoubleQuotes) {
+
                 if (current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
@@ -37,6 +46,7 @@ public class Main {
 
         return tokens.toArray(new String[0]);
     }
+    
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
