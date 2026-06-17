@@ -17,6 +17,14 @@ public class Main {
         for (int i = 0; i < command.length(); i++) {
             char ch = command.charAt(i);
 
+            if (ch == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+                if (i + 1 < command.length()) {
+                    current.append(command.charAt(i + 1));
+                    i++;
+                }
+                continue;
+            }
+
             if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
             }
@@ -46,7 +54,7 @@ public class Main {
 
         return tokens.toArray(new String[0]);
     }
-    
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
