@@ -25,6 +25,27 @@ public class Main {
                 continue;
             }
 
+            if (ch == '\\' && inDoubleQuotes) {
+                if (i + 1 < command.length()) {
+                    char next = command.charAt(i + 1);
+
+                    if (next == '"' || next == '\\') {
+                        current.append(next);
+                        i++;
+                    }
+
+                    else {
+                        current.append('\\');
+                    }
+                }
+
+                else {
+                    current.append('\\');
+                }
+
+                continue;
+            }
+
             if (ch == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
             }
