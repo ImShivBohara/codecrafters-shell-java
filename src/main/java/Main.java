@@ -3,6 +3,8 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.io.File;
 import java.util.Scanner;
+import java.io.PrintStream;
+import java.io.FileOutputStream;
 
 public class Main {
 
@@ -86,6 +88,39 @@ public class Main {
             System.out.print("$ ");
 
             String command = scanner.nextLine();
+            String redirectFile = null;
+
+            if (command.contains(" 1> ")) {
+                String[] split = command.split(" 1> ", 2);
+                command = split[0];
+                redirectFile = split[1];
+            }
+
+            else if (command.contains(" > ")) {
+                String[] split = command.split(" > ", 2);
+                command = split[0];
+                redirectFile = split[1];
+            }
+
+            else if (command.startsWith("echo ")) {
+                String[] parts = parseCommand(command);
+
+                String output = "";
+
+                if (parts.length > 1) {
+                    output = String.join(" ", Arrays.copyOfRange(parts, 1, parts.length));
+                }
+
+                if (redirectFile != null) {
+                    try (PrintStream ps = new PrintStream(new FileOutputStream(redirectFile))) {
+                    ps.println(output);
+                    }
+                }
+
+                else {
+                    System.out.println(output);
+                }
+            }
 
             if (command.equals("exit")) {
                 break;
@@ -181,7 +216,16 @@ public class Main {
                         try {
                             ProcessBuilder pb = new ProcessBuilder(parts);
                             pb.directory(currentDirectory);
-                            pb.inheritIO();
+
+                            if (redirectFile != null) {
+                                pb.redirectOutput(new File(redirectFile));
+                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            }
+
+                            else {
+                                pb.inheritIO();
+                            }
+
                             Process process = pb.start();
                             process.waitFor();
                         } 
