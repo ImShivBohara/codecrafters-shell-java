@@ -89,8 +89,15 @@ public class Main {
 
             String command = scanner.nextLine();
             String redirectFile = null;
+            String errorRedirectFile = null;
 
-            if (command.contains(" 1> ")) {
+            if (command.contains(" 2> ")) {
+                String[] split = command.split(" 2> ", 2);
+                command = split[0];
+                errorRedirectFile = split[1];
+            }
+
+            else if (command.contains(" 1> ")) {
                 String[] split = command.split(" 1> ", 2);
                 command = split[0];
                 redirectFile = split[1];
