@@ -146,24 +146,29 @@ public class Main {
             }
 
             else if (command.startsWith("echo ")) {
-                String[] parts = parseCommand(command);
+    String[] parts = parseCommand(command);
 
-                String output = "";
+    String output = "";
 
-                if (parts.length > 1) {
-                    output = String.join(" ", Arrays.copyOfRange(parts, 1, parts.length));
-                }
+    if (parts.length > 1) {
+        output = String.join(" ", Arrays.copyOfRange(parts, 1, parts.length));
+    }
 
-                if (redirectFile != null) {
-                    try (PrintStream ps = new PrintStream(new FileOutputStream(redirectFile))) {
-                    ps.println(output);
-                    }
-                }
+    if (redirectFile != null) {
+        try (PrintStream ps = new PrintStream(new FileOutputStream(redirectFile))) {
+            ps.println(output);
+        }
+    }
 
-                else {
-                    System.out.println(output);
-                }
-            }
+    else if (errorRedirectFile != null) {
+        new FileOutputStream(errorRedirectFile).close();
+        System.out.println(output);
+    }
+
+    else {
+        System.out.println(output);
+    }
+}
 
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.getAbsolutePath());
