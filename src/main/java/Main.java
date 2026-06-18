@@ -88,26 +88,42 @@ public class Main {
             System.out.print("$ ");
 
             String command = scanner.nextLine();
+
             String redirectFile = null;
-            String errorRedirectFile = null;
+String errorRedirectFile = null;
+boolean appendStdout = false;
 
-            if (command.contains(" 2> ")) {
-                String[] split = command.split(" 2> ", 2);
-                command = split[0];
-                errorRedirectFile = split[1];
-            }
+if (command.contains(" 1>> ")) {
+    String[] split = command.split(" 1>> ", 2);
+    command = split[0];
+    redirectFile = split[1];
+    appendStdout = true;
+}
 
-            else if (command.contains(" 1> ")) {
-                String[] split = command.split(" 1> ", 2);
-                command = split[0];
-                redirectFile = split[1];
-            }
+else if (command.contains(" >> ")) {
+    String[] split = command.split(" >> ", 2);
+    command = split[0];
+    redirectFile = split[1];
+    appendStdout = true;
+}
 
-            else if (command.contains(" > ")) {
-                String[] split = command.split(" > ", 2);
-                command = split[0];
-                redirectFile = split[1];
-            }
+            else if (command.contains(" 2> ")) {
+    String[] split = command.split(" 2> ", 2);
+    command = split[0];
+    errorRedirectFile = split[1];
+}
+
+else if (command.contains(" 1> ")) {
+    String[] split = command.split(" 1> ", 2);
+    command = split[0];
+    redirectFile = split[1];
+}
+
+else if (command.contains(" > ")) {
+    String[] split = command.split(" > ", 2);
+    command = split[0];
+    redirectFile = split[1];
+}
 
             if (command.equals("exit")) {
                 break;
@@ -155,9 +171,10 @@ public class Main {
     }
 
     if (redirectFile != null) {
-        try (PrintStream ps = new PrintStream(new FileOutputStream(redirectFile))) {
-            ps.println(output);
-        }
+        try (PrintStream ps = new PrintStream(
+        new FileOutputStream(redirectFile, appendStdout))) {
+    ps.println(output);
+}
     }
 
     else if (errorRedirectFile != null) {
@@ -218,7 +235,13 @@ public class Main {
                             pb.directory(currentDirectory);
 
                             if (redirectFile != null) {
+    if (appendStdout) {
+    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectFile)));
+}
+
+else {
     pb.redirectOutput(new File(redirectFile));
+}
     pb.redirectError(ProcessBuilder.Redirect.INHERIT);
 }
 
