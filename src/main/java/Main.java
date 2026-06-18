@@ -102,26 +102,6 @@ public class Main {
                 redirectFile = split[1];
             }
 
-            else if (command.startsWith("echo ")) {
-                String[] parts = parseCommand(command);
-
-                String output = "";
-
-                if (parts.length > 1) {
-                    output = String.join(" ", Arrays.copyOfRange(parts, 1, parts.length));
-                }
-
-                if (redirectFile != null) {
-                    try (PrintStream ps = new PrintStream(new FileOutputStream(redirectFile))) {
-                    ps.println(output);
-                    }
-                }
-
-                else {
-                    System.out.println(output);
-                }
-            }
-
             if (command.equals("exit")) {
                 break;
             }
@@ -161,12 +141,20 @@ public class Main {
             else if (command.startsWith("echo ")) {
                 String[] parts = parseCommand(command);
 
+                String output = "";
+
                 if (parts.length > 1) {
-                    System.out.println(String.join(" ", Arrays.copyOfRange(parts, 1, parts.length)));
-                }        
-    
+                    output = String.join(" ", Arrays.copyOfRange(parts, 1, parts.length));
+                }
+
+                if (redirectFile != null) {
+                    try (PrintStream ps = new PrintStream(new FileOutputStream(redirectFile))) {
+                    ps.println(output);
+                    }
+                }
+
                 else {
-                    System.out.println();
+                    System.out.println(output);
                 }
             }
 
