@@ -213,13 +213,18 @@ public class Main {
                             pb.directory(currentDirectory);
 
                             if (redirectFile != null) {
-                                pb.redirectOutput(new File(redirectFile));
-                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                            }
+    pb.redirectOutput(new File(redirectFile));
+    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+}
 
-                            else {
-                                pb.inheritIO();
-                            }
+else if (errorRedirectFile != null) {
+    pb.redirectError(new File(errorRedirectFile));
+    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+}
+
+else {
+    pb.inheritIO();
+}
 
                             Process process = pb.start();
                             process.waitFor();
