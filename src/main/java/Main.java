@@ -92,6 +92,15 @@ public class Main {
             String redirectFile = null;
 String errorRedirectFile = null;
 boolean appendStdout = false;
+boolean appendStderr = false;
+
+if (command.contains(" 2>> ")) {
+   String[] split = command.split(" 2>> ", 2);
+   command = split[0];
+   errorRedirectFile = split[1];
+   appendStderr = true;
+}
+
 
 if (command.contains(" 1>> ")) {
     String[] split = command.split(" 1>> ", 2);
@@ -246,8 +255,18 @@ else {
 }
 
 else if (errorRedirectFile != null) {
-    pb.redirectError(new File(errorRedirectFile));
-    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+
+   if (appendStderr) {
+       pb.redirectError(
+               ProcessBuilder.Redirect.appendTo(
+                       new File(errorRedirectFile)));
+   }
+
+   else {
+       pb.redirectError(new File(errorRedirectFile));
+   }
+
+   pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
 }
 
 else {
