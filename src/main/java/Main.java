@@ -132,11 +132,34 @@ public class Main {
         jobs.removeAll(completedJobs);
     }
 
+    private static int getNextJobNumber(
+            java.util.ArrayList<Job> jobs) {
+
+        int jobNumber = 1;
+
+        while (true) {
+
+            boolean used = false;
+
+            for (Job job : jobs) {
+                if (job.jobNumber == jobNumber) {
+                    used = true;
+                    break;
+                }
+            }
+
+            if (!used) {
+                return jobNumber;
+            }
+
+            jobNumber++;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(System.getProperty("user.dir"));
-        int nextJobNumber = 1;
         java.util.ArrayList<Job> jobs = new java.util.ArrayList<>();
 
         while (true) {
@@ -257,58 +280,57 @@ public class Main {
                 System.out.println(currentDirectory.getAbsolutePath());
             }
 
-           else if (command.equals("jobs")) {
+            else if (command.equals("jobs")) {
 
-    int size = jobs.size();
+                int size = jobs.size();
 
-    java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
+                java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
 
-    for (int i = 0; i < size; i++) {
+                for (int i = 0; i < size; i++) {
 
-        Job job = jobs.get(i);
+                    Job job = jobs.get(i);
 
-        char marker = ' ';
+                    char marker = ' ';
 
-        if (i == size - 1) {
-            marker = '+';
-        }
+                    if (i == size - 1) {
+                        marker = '+';
+                    }
 
-        else if (i == size - 2) {
-            marker = '-';
-        }
+                    else if (i == size - 2) {
+                        marker = '-';
+                    }
 
-        if (job.process.isAlive()) {
+                    if (job.process.isAlive()) {
 
-            System.out.printf(
-                    "[%d]%c  %-24s%s%n",
-                    job.jobNumber,
-                    marker,
-                    "Running",
-                    job.command);
-        }
+                        System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.jobNumber,
+                                marker,
+                                "Running",
+                                job.command);
+                    }
 
-        else {
+                    else {
 
-            String doneCommand = job.command;
+                        String doneCommand = job.command;
 
-            if (doneCommand.endsWith(" &")) {
-                doneCommand =
-                        doneCommand.substring(0, doneCommand.length() - 2);
+                        if (doneCommand.endsWith(" &")) {
+                            doneCommand = doneCommand.substring(0, doneCommand.length() - 2);
+                        }
+
+                        System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.jobNumber,
+                                marker,
+                                "Done",
+                                doneCommand);
+
+                        completedJobs.add(job);
+                    }
+                }
+
+                jobs.removeAll(completedJobs);
             }
-
-            System.out.printf(
-                    "[%d]%c  %-24s%s%n",
-                    job.jobNumber,
-                    marker,
-                    "Done",
-                    doneCommand);
-
-            completedJobs.add(job);
-        }
-    }
-
-    jobs.removeAll(completedJobs);
-}
 
             else if (command.startsWith("cd ")) {
                 String path = command.substring(3);
@@ -394,15 +416,16 @@ public class Main {
                             Process process = pb.start();
 
                             if (background) {
-                                System.out.println("[" + nextJobNumber + "] " + process.pid());
+
+                                int jobNumber = getNextJobNumber(jobs);
+
+                                System.out.println("[" + jobNumber + "] " + process.pid());
 
                                 jobs.add(
                                         new Job(
-                                                nextJobNumber,
+                                                jobNumber,
                                                 process,
                                                 command));
-
-                                nextJobNumber++;
                             }
 
                             else {
