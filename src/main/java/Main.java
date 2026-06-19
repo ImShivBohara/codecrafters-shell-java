@@ -78,11 +78,24 @@ public class Main {
         return tokens.toArray(new String[0]);
     }
 
+    private static class Job {
+        int jobNumber;
+        Process process;
+        String command;
+
+        Job(int jobNumber, Process process, String command) {
+            this.jobNumber = jobNumber;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(System.getProperty("user.dir"));
         int nextJobNumber = 1;
+        java.util.ArrayList<Job> jobs = new java.util.ArrayList<>();
 
         while (true) {
 
@@ -202,6 +215,15 @@ public class Main {
             }
 
             else if (command.equals("jobs")) {
+                for (Job job : jobs) {
+                    if (job.process.isAlive()) {
+                        System.out.printf(
+                                "[%d]+  %-24s%s%n",
+                                job.jobNumber,
+                                "Running",
+                                job.command);
+                    }
+                }
             }
 
             else if (command.startsWith("cd ")) {
@@ -289,6 +311,13 @@ public class Main {
 
                             if (background) {
                                 System.out.println("[" + nextJobNumber + "] " + process.pid());
+
+                                jobs.add(
+                                        new Job(
+                                                nextJobNumber,
+                                                process,
+                                                command));
+
                                 nextJobNumber++;
                             }
 
