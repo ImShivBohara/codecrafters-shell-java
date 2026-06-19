@@ -257,33 +257,58 @@ public class Main {
                 System.out.println(currentDirectory.getAbsolutePath());
             }
 
-            else if (command.equals("jobs")) {
+           else if (command.equals("jobs")) {
 
-                reapJobs(jobs);
+    int size = jobs.size();
 
-                int size = jobs.size();
+    java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
 
-                for (int i = 0; i < size; i++) {
-                    Job job = jobs.get(i);
+    for (int i = 0; i < size; i++) {
 
-                    char marker = ' ';
+        Job job = jobs.get(i);
 
-                    if (i == size - 1) {
-                        marker = '+';
-                    }
+        char marker = ' ';
 
-                    else if (i == size - 2) {
-                        marker = '-';
-                    }
+        if (i == size - 1) {
+            marker = '+';
+        }
 
-                    System.out.printf(
-                            "[%d]%c  %-24s%s%n",
-                            job.jobNumber,
-                            marker,
-                            "Running",
-                            job.command);
-                }
+        else if (i == size - 2) {
+            marker = '-';
+        }
+
+        if (job.process.isAlive()) {
+
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobNumber,
+                    marker,
+                    "Running",
+                    job.command);
+        }
+
+        else {
+
+            String doneCommand = job.command;
+
+            if (doneCommand.endsWith(" &")) {
+                doneCommand =
+                        doneCommand.substring(0, doneCommand.length() - 2);
             }
+
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobNumber,
+                    marker,
+                    "Done",
+                    doneCommand);
+
+            completedJobs.add(job);
+        }
+    }
+
+    jobs.removeAll(completedJobs);
+}
 
             else if (command.startsWith("cd ")) {
                 String path = command.substring(3);
