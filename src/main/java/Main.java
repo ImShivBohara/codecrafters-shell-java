@@ -215,14 +215,32 @@ public class Main {
             }
 
             else if (command.equals("jobs")) {
-                for (Job job : jobs) {
-                    if (job.process.isAlive()) {
-                        System.out.printf(
-                                "[%d]+  %-24s%s%n",
-                                job.jobNumber,
-                                "Running",
-                                job.command);
+
+                int size = jobs.size();
+
+                for (int i = 0; i < size; i++) {
+                    Job job = jobs.get(i);
+
+                    if (!job.process.isAlive()) {
+                        continue;
                     }
+
+                    char marker = ' ';
+
+                    if (i == size - 1) {
+                        marker = '+';
+                    }
+
+                    else if (i == size - 2) {
+                        marker = '-';
+                    }
+
+                    System.out.printf(
+                            "[%d]%c  %-24s%s%n",
+                            job.jobNumber,
+                            marker,
+                            "Running",
+                            job.command);
                 }
             }
 
