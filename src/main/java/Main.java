@@ -218,12 +218,10 @@ public class Main {
 
                 int size = jobs.size();
 
+                java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
+
                 for (int i = 0; i < size; i++) {
                     Job job = jobs.get(i);
-
-                    if (!job.process.isAlive()) {
-                        continue;
-                    }
 
                     char marker = ' ';
 
@@ -235,13 +233,36 @@ public class Main {
                         marker = '-';
                     }
 
-                    System.out.printf(
-                            "[%d]%c  %-24s%s%n",
-                            job.jobNumber,
-                            marker,
-                            "Running",
-                            job.command);
+                    if (job.process.isAlive()) {
+
+                        System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.jobNumber,
+                                marker,
+                                "Running",
+                                job.command);
+                    }
+
+                    else {
+
+                        String doneCommand = job.command;
+
+                        if (doneCommand.endsWith(" &")) {
+                            doneCommand = doneCommand.substring(0, doneCommand.length() - 2);
+                        }
+
+                        System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.jobNumber,
+                                marker,
+                                "Done",
+                                doneCommand);
+
+                        completedJobs.add(job);
+                    }
                 }
+
+                jobs.removeAll(completedJobs);
             }
 
             else if (command.startsWith("cd ")) {
