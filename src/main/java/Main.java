@@ -82,6 +82,7 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(System.getProperty("user.dir"));
+        int nextJobNumber = 1;
 
         while (true) {
 
@@ -233,6 +234,14 @@ public class Main {
 
             else {
                 String[] parts = parseCommand(command);
+
+                boolean background = false;
+
+                if (parts.length > 0 && parts[parts.length - 1].equals("&")) {
+                    background = true;
+                    parts = Arrays.copyOf(parts, parts.length - 1);
+                }
+
                 String program = parts[0];
                 String pathEnv = System.getenv("PATH");
                 String[] paths = pathEnv.split(File.pathSeparator);
@@ -277,7 +286,15 @@ public class Main {
                             }
 
                             Process process = pb.start();
-                            process.waitFor();
+
+                            if (background) {
+                                System.out.println("[" + nextJobNumber + "] " + process.pid());
+                                nextJobNumber++;
+                            }
+
+                            else {
+                                process.waitFor();
+                            }
                         }
 
                         catch (IOException | InterruptedException e) {
