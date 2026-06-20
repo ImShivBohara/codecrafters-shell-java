@@ -7,7 +7,6 @@ import java.io.PrintStream;
 import java.io.FileOutputStream;
 
 public class Main {
-
     private static String[] parseCommand(String command) {
         java.util.ArrayList<String> tokens = new java.util.ArrayList<>();
 
@@ -24,6 +23,7 @@ public class Main {
                     current.append(command.charAt(i + 1));
                     i++;
                 }
+
                 continue;
             }
 
@@ -90,55 +90,10 @@ public class Main {
         }
     }
 
-    private static void reapJobs(java.util.ArrayList<Job> jobs) {
-
-        int size = jobs.size();
-
-        java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
-
-        for (int i = 0; i < size; i++) {
-            Job job = jobs.get(i);
-
-            if (job.process.isAlive()) {
-                continue;
-            }
-
-            char marker = ' ';
-
-            if (i == size - 1) {
-                marker = '+';
-            }
-
-            else if (i == size - 2) {
-                marker = '-';
-            }
-
-            String doneCommand = job.command;
-
-            if (doneCommand.endsWith(" &")) {
-                doneCommand = doneCommand.substring(0, doneCommand.length() - 2);
-            }
-
-            System.out.printf(
-                    "[%d]%c  %-24s%s%n",
-                    job.jobNumber,
-                    marker,
-                    "Done",
-                    doneCommand);
-
-            completedJobs.add(job);
-        }
-
-        jobs.removeAll(completedJobs);
-    }
-
-    private static int getNextJobNumber(
-            java.util.ArrayList<Job> jobs) {
-
+    private static int getNextJobNumber(java.util.ArrayList<Job> jobs) {
         int jobNumber = 1;
 
         while (true) {
-
             boolean used = false;
 
             for (Job job : jobs) {
@@ -156,6 +111,45 @@ public class Main {
         }
     }
 
+    private static void reapJobs(java.util.ArrayList<Job> jobs) {
+        int size = jobs.size();
+
+        java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
+
+        for (int i = 0; i < size; i++) {
+            Job job = jobs.get(i);
+
+            if (!job.process.isAlive()) {
+                char marker = ' ';
+
+                if (i == size - 1) {
+                    marker = '+';
+                }
+
+                else if (i == size - 2) {
+                    marker = '-';
+                }
+
+                String doneCommand = job.command;
+
+                if (doneCommand.endsWith(" &")) {
+                    doneCommand = doneCommand.substring(0, doneCommand.length() - 2);
+                }
+
+                System.out.printf(
+                        "[%d]%c  %-24s%s%n",
+                        job.jobNumber,
+                        marker,
+                        "Done",
+                        doneCommand);
+
+                completedJobs.add(job);
+            }
+        }
+
+        jobs.removeAll(completedJobs);
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
@@ -164,10 +158,37 @@ public class Main {
 
         while (true) {
             reapJobs(jobs);
-
             System.out.print("$ ");
 
             String command = scanner.nextLine();
+
+            if (command.contains(" | ")) {
+                String[] pipelineParts = command.split(" \\| ");
+
+                java.util.List<ProcessBuilder> builders = new java.util.ArrayList<>();
+
+                for (String part : pipelineParts) {
+                    String[] cmdParts = parseCommand(part.trim());
+                    ProcessBuilder pb = new ProcessBuilder(cmdParts);
+                    pb.directory(currentDirectory);
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    builders.add(pb);
+                }
+
+                builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+                builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+
+                try {
+                    java.util.List<Process> processes = ProcessBuilder.startPipeline(builders);
+                    for (int i = processes.size() - 1; i >= 0; i--) {
+                        processes.get(i).waitFor();
+                    }
+                } catch (IOException | InterruptedException e) {
+                    e.printStackTrace();
+                }
+
+                continue;
+            }
 
             String redirectFile = null;
             String errorRedirectFile = null;
@@ -266,13 +287,12 @@ public class Main {
                     }
                 }
 
-                else if (errorRedirectFile != null) {
-                    new FileOutputStream(errorRedirectFile).close();
+                else {
                     System.out.println(output);
                 }
 
-                else {
-                    System.out.println(output);
+                if (errorRedirectFile != null) {
+                    new PrintStream(new FileOutputStream(errorRedirectFile)).close();
                 }
             }
 
@@ -281,13 +301,11 @@ public class Main {
             }
 
             else if (command.equals("jobs")) {
+                reapJobs(jobs);
 
                 int size = jobs.size();
 
-                java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
-
                 for (int i = 0; i < size; i++) {
-
                     Job job = jobs.get(i);
 
                     char marker = ' ';
@@ -300,36 +318,13 @@ public class Main {
                         marker = '-';
                     }
 
-                    if (job.process.isAlive()) {
-
-                        System.out.printf(
-                                "[%d]%c  %-24s%s%n",
-                                job.jobNumber,
-                                marker,
-                                "Running",
-                                job.command);
-                    }
-
-                    else {
-
-                        String doneCommand = job.command;
-
-                        if (doneCommand.endsWith(" &")) {
-                            doneCommand = doneCommand.substring(0, doneCommand.length() - 2);
-                        }
-
-                        System.out.printf(
-                                "[%d]%c  %-24s%s%n",
-                                job.jobNumber,
-                                marker,
-                                "Done",
-                                doneCommand);
-
-                        completedJobs.add(job);
-                    }
+                    System.out.printf(
+                            "[%d]%c  %-24s%s%n",
+                            job.jobNumber,
+                            marker,
+                            "Running",
+                            job.command);
                 }
-
-                jobs.removeAll(completedJobs);
             }
 
             else if (command.startsWith("cd ")) {
@@ -391,11 +386,11 @@ public class Main {
                                 else {
                                     pb.redirectOutput(new File(redirectFile));
                                 }
+
                                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                             }
 
                             else if (errorRedirectFile != null) {
-
                                 if (appendStderr) {
                                     pb.redirectError(
                                             ProcessBuilder.Redirect.appendTo(
@@ -416,7 +411,6 @@ public class Main {
                             Process process = pb.start();
 
                             if (background) {
-
                                 int jobNumber = getNextJobNumber(jobs);
 
                                 System.out.println("[" + jobNumber + "] " + process.pid());
