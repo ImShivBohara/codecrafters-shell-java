@@ -150,6 +150,15 @@ public class Main {
         jobs.removeAll(completedJobs);
     }
 
+        private static boolean isBuiltin(String command) {
+        return command.equals("echo")
+                || command.equals("type")
+                || command.equals("pwd")
+                || command.equals("cd")
+                || command.equals("exit")
+                || command.equals("jobs");
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
@@ -162,28 +171,90 @@ public class Main {
 
             String command = scanner.nextLine();
 
-            if (command.contains(" | ")) {
+                        if (command.contains(" | ")) {
                 String[] pipelineParts = command.split(" \\| ");
 
-                java.util.List<ProcessBuilder> builders = new java.util.ArrayList<>();
+                String[] lastParts =
+                        parseCommand(pipelineParts[pipelineParts.length - 1].trim());
+
+                if (lastParts.length > 0 && isBuiltin(lastParts[0])) {
+
+                    if (lastParts[0].equals("echo")) {
+                        if (lastParts.length > 1) {
+                            System.out.println(
+                                    String.join(
+                                            " ",
+                                            Arrays.copyOfRange(
+                                                    lastParts,
+                                                    1,
+                                                    lastParts.length)));
+                        } else {
+                            System.out.println();
+                        }
+                    }
+
+                    else if (lastParts[0].equals("type")) {
+                        if (lastParts.length > 1) {
+                            String cmd = lastParts[1];
+
+                            if (isBuiltin(cmd)) {
+                                System.out.println(cmd + " is a shell builtin");
+                            }
+
+                            else {
+                                String pathEnv = System.getenv("PATH");
+                                String[] paths = pathEnv.split(File.pathSeparator);
+
+                                boolean found = false;
+
+                                for (String path : paths) {
+                                    File file = new File(path, cmd);
+
+                                    if (file.exists() && file.canExecute()) {
+                                        System.out.println(
+                                                cmd + " is " + file.getAbsolutePath());
+                                        found = true;
+                                        break;
+                                    }
+                                }
+
+                                if (!found) {
+                                    System.out.println(cmd + ": not found");
+                                }
+                            }
+                        }
+                    }
+
+                    continue;
+                }
+
+                java.util.List<ProcessBuilder> builders =
+                        new java.util.ArrayList<>();
 
                 for (String part : pipelineParts) {
                     String[] cmdParts = parseCommand(part.trim());
+
                     ProcessBuilder pb = new ProcessBuilder(cmdParts);
                     pb.directory(currentDirectory);
                     pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
                     builders.add(pb);
                 }
 
                 builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
-                builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                builders.get(builders.size() - 1)
+                        .redirectOutput(ProcessBuilder.Redirect.INHERIT);
 
                 try {
-                    java.util.List<Process> processes = ProcessBuilder.startPipeline(builders);
+                    java.util.List<Process> processes =
+                            ProcessBuilder.startPipeline(builders);
+
                     for (int i = processes.size() - 1; i >= 0; i--) {
                         processes.get(i).waitFor();
                     }
-                } catch (IOException | InterruptedException e) {
+                }
+
+                catch (IOException | InterruptedException e) {
                     e.printStackTrace();
                 }
 
@@ -301,30 +372,32 @@ public class Main {
             }
 
             else if (command.equals("jobs")) {
-    int size = jobs.size();
-    java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
+                int size = jobs.size();
+                java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
 
-    for (int i = 0; i < size; i++) {
-        Job job = jobs.get(i);
+                for (int i = 0; i < size; i++) {
+                    Job job = jobs.get(i);
 
-        char marker = ' ';
-        if (i == size - 1) marker = '+';
-        else if (i == size - 2) marker = '-';
+                    char marker = ' ';
+                    if (i == size - 1)
+                        marker = '+';
+                    else if (i == size - 2)
+                        marker = '-';
 
-        if (!job.process.isAlive()) {
-            String doneCommand = job.command;
-            if (doneCommand.endsWith(" &")) {
-                doneCommand = doneCommand.substring(0, doneCommand.length() - 2);
+                    if (!job.process.isAlive()) {
+                        String doneCommand = job.command;
+                        if (doneCommand.endsWith(" &")) {
+                            doneCommand = doneCommand.substring(0, doneCommand.length() - 2);
+                        }
+                        System.out.printf("[%d]%c  %-24s%s%n", job.jobNumber, marker, "Done", doneCommand);
+                        completedJobs.add(job);
+                    } else {
+                        System.out.printf("[%d]%c  %-24s%s%n", job.jobNumber, marker, "Running", job.command);
+                    }
+                }
+
+                jobs.removeAll(completedJobs);
             }
-            System.out.printf("[%d]%c  %-24s%s%n", job.jobNumber, marker, "Done", doneCommand);
-            completedJobs.add(job);
-        } else {
-            System.out.printf("[%d]%c  %-24s%s%n", job.jobNumber, marker, "Running", job.command);
-        }
-    }
-
-    jobs.removeAll(completedJobs);
-}
 
             else if (command.startsWith("cd ")) {
                 String path = command.substring(3);
