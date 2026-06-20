@@ -301,31 +301,30 @@ public class Main {
             }
 
             else if (command.equals("jobs")) {
-                reapJobs(jobs);
+    int size = jobs.size();
+    java.util.ArrayList<Job> completedJobs = new java.util.ArrayList<>();
 
-                int size = jobs.size();
+    for (int i = 0; i < size; i++) {
+        Job job = jobs.get(i);
 
-                for (int i = 0; i < size; i++) {
-                    Job job = jobs.get(i);
+        char marker = ' ';
+        if (i == size - 1) marker = '+';
+        else if (i == size - 2) marker = '-';
 
-                    char marker = ' ';
-
-                    if (i == size - 1) {
-                        marker = '+';
-                    }
-
-                    else if (i == size - 2) {
-                        marker = '-';
-                    }
-
-                    System.out.printf(
-                            "[%d]%c  %-24s%s%n",
-                            job.jobNumber,
-                            marker,
-                            "Running",
-                            job.command);
-                }
+        if (!job.process.isAlive()) {
+            String doneCommand = job.command;
+            if (doneCommand.endsWith(" &")) {
+                doneCommand = doneCommand.substring(0, doneCommand.length() - 2);
             }
+            System.out.printf("[%d]%c  %-24s%s%n", job.jobNumber, marker, "Done", doneCommand);
+            completedJobs.add(job);
+        } else {
+            System.out.printf("[%d]%c  %-24s%s%n", job.jobNumber, marker, "Running", job.command);
+        }
+    }
+
+    jobs.removeAll(completedJobs);
+}
 
             else if (command.startsWith("cd ")) {
                 String path = command.substring(3);
